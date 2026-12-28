@@ -5,6 +5,7 @@ import keiyoushi.utils.asJsoup
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -122,6 +123,24 @@ class ParserTest {
             pages[1].imageUrl,
         )
         assertTrue(pages.all { it.imageUrl!!.startsWith("$baseUrl/media/chapter_images/") })
+    }
+
+    @Test
+    fun asksForLoginOnLockedChapter() {
+        val images = """var comicImages = ["/media/chapter_images/1.jpg"];"""
+        fun viewer(loggedIn: Boolean, locked: Boolean) = """
+            <script>$images var isLoggedIn = "$loggedIn" === "true"; var isLocked = "$locked" === "true";</script>
+        """.asJsoup(baseUrl)
+
+        val error = assertThrows(Exception::class.java) { parser.parsePages(viewer(loggedIn = false, locked = true)) }
+        assertTrue(error.message!!.contains("Log in via WebView"))
+        assertEquals(1, parser.parsePages(viewer(loggedIn = true, locked = true)).size)
+        assertEquals(1, parser.parsePages(viewer(loggedIn = false, locked = false)).size)
+    }
+
+    @Test
+    fun returnsNoPagesForMissingChapter() {
+        assertTrue(parser.parsePages(load("home.html", "/")).isEmpty())
     }
 
     @Test

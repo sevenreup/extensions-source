@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.extension.en.culturalcomics
 
 import eu.kanade.tachiyomi.source.model.FilterList
 import keiyoushi.annotation.Source
-import keiyoushi.network.get
 import keiyoushi.source.KeiSource
 import keiyoushi.source.model.MangasPage
 import keiyoushi.source.model.Page
@@ -14,7 +13,7 @@ import okhttp3.HttpUrl
 @Source
 abstract class CulturalComics : KeiSource() {
 
-    private val parser = Parser(client, baseUrl)
+    private val parser by lazy { Parser(client, baseUrl) }
 
     override suspend fun getPopularMangaList(page: Int): MangasPage = parser.getPopularMangaList(page)
 

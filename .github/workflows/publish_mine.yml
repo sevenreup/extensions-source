@@ -1,0 +1,89 @@
+name: Publish my extension
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/en/culturalcomics/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-mine
+
+env:
+  MODULES: en/culturalcomics
+  STORE_NAME: Cultural Comics
+  STORE_BADGE: CCMW
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # Only your extension is checked out, so Gradle doesn't load the other sources
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            common
+            compiler
+            core
+            gradle
+            lib
+            lib-multisrc
+            lint-rules
+            stub
+            src/en/culturalcomics
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Prepare signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          test -n "$SIGNING_KEY" || { echo "The SIGNING_KEY secret is not set"; exit 1; }
+          echo "$SIGNING_KEY" | base64 -d > signingkey.jks
+
+      - name: Build
+        env:
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          tasks=()
+          for module in $MODULES; do
+            tasks+=(":src:${module//\//:}:assembleRelease")
+          done
+          ./gradlew "${tasks[@]}"
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f signingkey.jks
+
+      - name: Build index
+        run: |
+          python3 .github/scripts/build_index.py "$RUNNER_TEMP/store" \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/repo" \
+            "$STORE_NAME" "$STORE_BADGE" "https://github.com/$GITHUB_REPOSITORY" $MODULES
+
+      # Replaces the whole `repo` branch with the new build
+      - name: Publish to the repo branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/store"
+          git init -q -b repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Publish $GITHUB_SHA"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" repo

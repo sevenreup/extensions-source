@@ -122,12 +122,24 @@ class Parser(val client: OkHttpClient, val baseUrl: String) {
     internal fun parseViewerMangaId(doc: Document): String? = doc.selectFirst("a.cc-reader-series")
         ?.absUrl("href")?.toHttpUrl()?.pathSegments?.get(2)
 
-    // Read as JSON because the site escapes characters in the paths, such as "-" as \u002D
-    internal fun parsePages(doc: Document): List<Page> = doc.selectFirst("script:containsData(var comicImages)")!!.data()
-        .substringAfter("var comicImages = ")
-        .substringBefore(";")
-        .parseAs<List<String>>()
-        .mapIndexed { index, path -> Page(index, imageUrl = baseUrl.toHttpUrl().resolve(path)!!.toString()) }
+    internal fun parsePages(doc: Document): List<Page> {
+        // A chapter that no longer exists redirects to the home page
+        val script = doc.selectFirst("script:containsData(var comicImages)")?.data() ?: return emptyList()
+
+        // The site only covers a locked chapter with a login popup, its images can still be in the page
+        if (script.flag("isLocked") && !script.flag("isLoggedIn")) {
+            throw Exception("This chapter is locked. Log in via WebView to read it")
+        }
+
+        // Read as JSON because the site escapes characters in the paths, such as "-" as \u002D
+        return script.substringAfter("var comicImages = ")
+            .substringBefore(";")
+            .parseAs<List<String>>()
+            .mapIndexed { index, path -> Page(index, imageUrl = baseUrl.toHttpUrl().resolve(path)!!.toString()) }
+    }
+
+    // Written as: var isLocked = "false" === "true";
+    private fun String.flag(name: String) = substringAfter("var $name =", "").substringBefore("===").contains("true")
 
     internal fun parseList(doc: Document): MangasPage = MangasPage(
         doc.select(".cc-catalog-page .cc-catalog-card").map {
