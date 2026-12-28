@@ -1,0 +1,33 @@
+{
+  "name": "Cultural Comics",
+  "badgeLabel": "CCMW",
+  "signingKey": "3666f1d1cbc42e8dab13ad54710f4342c42bfab8124085cdf8284e40b8e670f4",
+  "contact": {
+    "website": "https://github.com/sevenreup/extensions-source"
+  },
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "Cultural Comics",
+        "packageName": "eu.kanade.tachiyomi.extension.en.culturalcomics",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/sevenreup/extensions-source/repo/apk/tachiyomi-en.culturalcomics-v1.6.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/sevenreup/extensions-source/repo/icon/eu.kanade.tachiyomi.extension.en.culturalcomics.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": 106000,
+        "versionName": "1.6.0",
+        "contentWarning": "SAFE",
+        "sources": [
+          {
+            "id": 1206615063641471401,
+            "name": "Cultural Comics",
+            "language": "en",
+            "homeUrl": "https://comics.mw",
+            "mirrorUrls": []
+          }
+        ]
+      }
+    ]
+  }
+}
